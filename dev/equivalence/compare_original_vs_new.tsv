@@ -1,0 +1,70 @@
+id	kind	status	detail	time_s_A	time_s_B
+report_design	call	identical		0.1	0.14
+report_main	call	identical		0.88	0.81
+report_counts	call	identical		0.18	0.16
+report_pca	call	identical		0.01	0.01
+report_gene_example	call	identical		0	0
+import_ref_hallmarks	call	identical		0	0
+import_bad_table	call	identical		0	0
+import_dup_rows	call	DIFF	differs: error,stdout | A.err=error in evaluating the argument 'drv' in selecting a method | B.err=Download of bioopt_dup incomplete after 10 attempts (2 disti	90.04	0.03
+cat_c5mf127_mgi_symbol_TRUE	call	identical		0.01	0.01
+cat_c5mf127_mgi_symbol_FALSE	call	identical		0.01	0.01
+cat_c5mf127_hgnc_symbol_TRUE	call	identical		0	0
+cat_c5mf127_hgnc_symbol_FALSE	call	identical		0.01	0.01
+cat_hallmark3_short_host	call	identical		0	0
+cat_missing	call	identical		0	0
+ptm_main_default	call	DIFF	differs: warnings | A.err= | B.err=	116.91	54.95
+ptm_main_lg2_counts	call	identical		68.17	8.24
+ptm_main_none_hmgenes	call	identical		5.25	5.12
+ptm_main_logfc_cut	call	DIFF	differs: warnings | A.err= | B.err=	63.36	5.82
+makehm_file	call	identical		0.39	0.38
+makehm_nofile	call	identical		0.39	0.38
+excel_default	call	identical		13.46	13.55
+excel_custom	call	identical		0.75	0.58
+settings_basic	call	identical		0.02	0.04
+settings_defaults_xy	call	identical		0	0
+settings_timecourse_err	call	identical		0	0
+settings_no_samplecolors	call	DIFF	differs: error | A.err=object 'sample.colors' not found | B.err=	0	0.01
+makehm_no_rcolorbrewer	call	DIFF	differs: value,error | A.err=could not find function "brewer.pal" | B.err=	0.01	0.43
+upload_real_new	call	DIFF	differs: value,error,stdout | A.err=Failed to connect to database: Error: Can't connect to MySQL | B.err=	0.01	3.07
+upload_real_append	call	DIFF	differs: value,error,stdout | A.err=Failed to connect to database: Error: Can't connect to MySQL | B.err=	0	0.08
+upload_real_exact_increment	call	DIFF	differs: value,error,stdout | A.err=Failed to connect to database: Error: Can't connect to MySQL | B.err=	0	0.4
+upload_real_connection_count	call	DIFF	differs: value,error,stdout | A.err=unused argument (port = port) | B.err=	0	0.09
+pca_real_colors	call	identical		1.86	1.34
+pca_real_pcanames	call	identical		0.67	0.67
+pca_real_no_dbpwd	call	DIFF	differs: error | A.err=object 'db.pwd' not found | B.err=	0	0.29
+upload_fwd_new	call	DIFF	differs: stdout | A.err= | B.err=	2.78	2.73
+upload_fwd_append	call	identical		0.1	0.1
+upload_fwd_exact_increment	call	identical		0.36	0.42
+upload_fwd_connection_count	call	DIFF	differs: value,error,stdout | A.err=unused argument (port = port) | B.err=	0	0.09
+pca_fwd_colors	call	identical		0.69	0.74
+pca_fwd_pcanames	call	identical		0.71	0.71
+pca_fwd_no_dbpwd	call	DIFF	differs: error | A.err=object 'db.pwd' not found | B.err=	0	0.31
+upload_first_class_unmatched	call	DIFF	differs: value,error,stdout | A.err=object 'alteration.string' not found | B.err=	0.08	0.12
+upload_undefined_cols	call	identical		0	0.01
+kill_connections	call	identical		0	0
+RN19010opt2.result.table.txt	file	identical		NA	NA
+../web/RN19010opt_d/settings.php	file	only_B		NA	NA
+hm_test2.colorkey.pdf	file	only_B		NA	NA
+hm_test2.pdf	file	only_B		NA	NA
+db__fwd_exact.rds	db	identical		NA	NA
+../web/RN19010opt_b/settings.php	file	identical		NA	NA
+../web/RN19010opt/settings.php	file	identical		NA	NA
+hm_test.colorkey.pdf	file	identical_content(pdf timestamps)		NA	NA
+hm_test.pdf	file	identical_content(pdf timestamps)		NA	NA
+RN19010opt.metacore.input.file.txt	file	identical		NA	NA
+RN19010opt.metacore.input.file.xlsx	file	identical_content(xlsx)		NA	NA
+RN19010opt.result.table.txt	file	identical		NA	NA
+RN19010opt.result.table.xlsx	file	identical_content(xlsx)		NA	NA
+db__real_cc.rds	db	only_B		NA	NA
+db__real_exact.rds	db	only_B		NA	NA
+db__real_main.rds	db	only_B		NA	NA
+db__real_pca3.rds	db	only_B		NA	NA
+db__real_pca.rds	db	identical		NA	NA
+db__fwd_main.rds	db	identical		NA	NA
+db__fwd_pca.rds	db	identical		NA	NA
+db__fwd_pca2.rds	db	identical		NA	NA
+db__fwd_pca3.rds	db	only_B		NA	NA
+db__real_pca2.rds	db	identical		NA	NA
+db__unmatched.rds	db	DIFF	ddl	NA	NA
+db__fwd_cc.rds	db	only_B		NA	NA

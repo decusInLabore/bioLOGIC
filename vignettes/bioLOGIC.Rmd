@@ -1,0 +1,126 @@
+---
+title: "Working with bioLOGIC project data"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Working with bioLOGIC project data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+The code in this vignette needs a connection to the bioLOGIC database and is
+therefore not run when the vignette is built.
+
+## 1. Download the data of a project
+
+Every Crick BABS analysis report has a chapter *Getting the data into R or
+python*. Its code block contains the access values issued for the project (a
+read-only database account) and the names of the project tables. For public
+experiments the login is not printed; ask the analyst for it.
+
+```{r}
+devtools::install_github("decusinlabore/bioLOGIC")   # one-off
+library(bioLOGIC)
+
+username <- "<user>"
+pass     <- "<password>"
+host     <- "<host>"
+db       <- "<database>"
+port     <- 6008
+
+designTB <- "RN19010_designTable"
+mainTB   <- "RN19010_bulk_rna_seq_table"
+countTB  <- "RN19010_count_table"
+pcaTB    <- "RN19010_PCA"
+
+dfDesign   <- import.db.table.from.db(dbname = db, dbtable = designTB,
+                                      host = host, user = username, password = pass, port = port)
+dfMainData <- import.db.table.from.db(dbname = db, dbtable = mainTB,
+                                      host = host, user = username, password = pass, port = port)
+dfCounts   <- import.db.table.from.db(dbname = db, dbtable = countTB,
+                                      host = host, user = username, password = pass, port = port)
+dfPCA      <- import.db.table.from.db(dbname = db, dbtable = pcaTB,
+                                      host = host, user = username, password = pass, port = port)
+```
+
+`import.db.table.from.db()` prints `"<n> of <n> rows downloaded."` for each
+table. If the downloaded row count does not match the table's `COUNT(*)`, the
+download is repeated; after 10 attempts the function stops with an error.
+
+### What the tables hold
+
+* **Design table:** one row per sample with `sample_id`, `sample_group`, the
+  design factors and one `comp_<n>` column per comparison.
+* **Main table:** one row per gene. Gene identifiers (for mouse `mgi_symbol`
+  and `ENSMUSG`), then per comparison
+  `contrast_<n>_<quantity>_<comparison>` with `logFC`, `stat`, `padj`,
+  `lg10p` and `lg2BaseMean`, and the normalised counts
+  `norm_counts_<sample>`.
+* **Count table:** raw counts per gene and sample.
+* **PCA table:** `PC1`, `PC2`, ... per sample with group and colour columns.
+
+### Examples
+
+```{r}
+## Expression of one gene across the samples, in design order
+gene <- "Cyp1a1"
+cols <- paste0("norm_counts_", dfDesign$sample_id)
+setNames(as.numeric(dfMainData[dfMainData$mgi_symbol == gene, cols]), dfDesign$sample_id)
+
+## Significant genes of comparison 1
+lfc  <- grep("^contrast_1_logFC", names(dfMainData), value = TRUE)
+padj <- grep("^contrast_1_padj", names(dfMainData), value = TRUE)
+sig  <- dfMainData[as.numeric(dfMainData[[padj]]) < 0.05 &
+                   abs(as.numeric(dfMainData[[lfc]])) > 1, c("mgi_symbol", lfc, padj)]
+head(sig[order(as.numeric(sig[[padj]])), ])
+
+## PCA plot
+plot(dfPCA$PC1, dfPCA$PC2, col = dfPCA$sample_group_colors, pch = 19,
+     xlab = "PC1", ylab = "PC2")
+```
+
+### Genes of a gene category
+
+```{r}
+genes <- retrieve.gene.category.from.db(
+    cat_id = "mysigdb_h_hallmarks__3",
+    dbname = "reference_categories_db_new",
+    user = username, password = pass, host = host, port = port,
+    gene.symbol = "mgi_symbol"
+)
+```
+
+The project account may not have access to the reference database; ask the
+analyst if this call fails with an access error.
+
+## 2. Building a bioLOGIC website (analysts)
+
+The remaining functions prepare and upload the tables of a website
+experiment. They need write access to the database.
+
+```{r}
+## Heatmap clustering and website columns
+dfWeb <- datatable.to.website.ptm(dfResults, gene.id.column = "mgi_symbol")
+
+## Upload in chunks of 5000 rows; set column types and an index
+upload.datatable.to.database(
+    host = host, port = port, user = db.user, password = db.pwd,
+    prim.data.db = "vpl_data", dbTableName = "RN19010_bulk_rna_seq_table",
+    df.data = dfWeb, new.table = TRUE, cols2Index = "mgi_symbol"
+)
+
+## PCA table (the writing connection uses a variable db.pwd if it exists)
+upload.pca.table.to.db(dfPCA, host = host, port = port, prim.data.db = "vpl_data",
+                       password = db.pwd, db.user = db.user, PCAdbTableName = "RN19010_PCA")
+
+## Excel result table and website settings file
+createAndFormatExcelOutputFiles(Obio)
+createSettingsFile(Obio, df.data = dfWeb, webSiteDir = "/path/to/experiments",
+                   project_id = "RN19010")
+```
+
+`createSettingsFile()` changes the working directory to `webSiteDir`; see
+`?createSettingsFile` for the variables it reads from the global environment.

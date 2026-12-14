@@ -1,5 +1,62 @@
+#' Write the result table and the MetaCore input file as text and Excel files
+#'
+#' @description
+#' Writes the per-gene result table of a bioLOGIC analysis object to a
+#' tab-separated text file and an Excel workbook, and writes a reduced table
+#' (log fold changes and adjusted p-values) as MetaCore input.
+#'
+#' @param obj A bioLOGIC analysis object (S4) with the slots
+#'   `databaseTable` (data.frame, one row per gene), `dfDesign` (design
+#'   data.frame; its `comp_*` columns give the number of comparisons) and
+#'   `parameterList` with the elements `geneIDcolumn`,
+#'   `primaryAlignmentGeneID`, `outputDir` (with trailing `/`) and
+#'   `project_id`.
+#' @param metaCoreCountFilter Numeric. Rows with `count_cut_off` of at least
+#'   this value go into the MetaCore table. Default 1.
+#' @param customOutputCols Character vector of columns for the result table,
+#'   replacing the default selection. Default `NULL`.
+#' @param addedOutputCols Character vector of columns appended to the
+#'   selection. Default `NULL`.
+#'
+#' @return The message string
+#'   `"Excel output files create and depoisted in project/outputs folder"`,
+#'   invisibly (it is also printed).
+#'
+#' @details
+#' **Result table.** Default columns: gene ID column, primary alignment gene
+#' ID, `gene_description`, `gene_type`, all `contrast_*`, `norm_counts_*` and
+#' `raw_counts_*` columns, `count_cut_off` and `CoVar`. Columns missing from
+#' `databaseTable` are skipped; duplicated rows are removed. In the column
+#' names `norm_counts_` and `contrast_<i>_` (for `i` in 1 to the number of
+#' `comp_*` design columns) are removed. Written to
+#' `<outputDir><project_id>.result.table.txt` and `.result.table.xlsx` (sheet
+#' `<project_id>_full_DGE_result_list`, first row frozen, white-on-black
+#' header).
+#'
+#' **MetaCore table.** Rows with `count_cut_off >= metaCoreCountFilter`; the
+#' gene ID column plus the `contrast_*` columns without `stat` and `lg10p`;
+#' duplicated rows removed; `contrast_<i>_` removed from the names. Written to
+#' `<outputDir><project_id>.metacore.input.file.txt`.
+#'
+#' @note
+#' * The file `.metacore.input.file.xlsx` (sheet
+#'   `<project_id>_metacore_input_file`) contains the full *result* table, not
+#'   the MetaCore table; the MetaCore table is in the `.txt` file. This is the
+#'   long-standing behaviour and is kept.
+#' * If no `contrast_*` column contains `stat` (or `lg10p`), the MetaCore
+#'   table keeps no contrast columns (an empty negative index removes all).
+#' * Excel limits sheet names to 31 characters, so `project_id` can have at
+#'   most 10 characters (`_full_DGE_result_list` has 21).
+#'
+#' @section Side effects:
+#'   Writes four files into `outputDir`, overwriting existing ones.
+#'
+#' @examples
+#' \dontrun{
+#' createAndFormatExcelOutputFiles(Obio, metaCoreCountFilter = 1)
+#' }
+#' @family output functions
 #' @export
-
 createAndFormatExcelOutputFiles <- function(
   obj,
   metaCoreCountFilter = 1,

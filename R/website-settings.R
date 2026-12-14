@@ -1,7 +1,90 @@
-###############################################################################
-## (2B) createSettingsFile()                                                 ##
+#' Write the settings.php file of a bioLOGIC website experiment
+#'
+#' @description
+#' Builds the PHP settings array that configures one experiment on the
+#' bioLOGIC website (database tables, samples and their colours, heatmap
+#' limits, Venn-diagram sliders, scatterplot columns and optionally a time
+#' course) and writes it to `<webSiteDir>/<project_id>/settings.php`.
+#'
+#' @param obj A bioLOGIC analysis object (S4). Used: `parameterList$labname`,
+#'   `$cat.ref.db.table`, `$rnaseqdbTableName`, `$geneIDcolumn`,
+#'   `$displayPTMcolumn`, `$heamap.headline.text`, `$count.table.headline`,
+#'   `$count.table.sidelabel` and `dbDetailList$primDataDB`.
+#' @param df.data data.frame. The website table (output of
+#'   [datatable.to.website.ptm()]); used to find the Venn, heatmap and
+#'   scatterplot columns.
+#' @param defaultXcolName,defaultYcolName Character. Columns shown on the
+#'   scatterplot axes by default. `NULL` (default) selects the first and
+#'   second matched scatterplot columns; see *Note*.
+#' @param timepointName Character. Name of the time point column in the
+#'   design. If not `NULL`, a time-course block is added; see *Global
+#'   variables*. Default `NULL`.
+#' @param sample.order Character vector of the sample columns (e.g.
+#'   `norm_counts_<sample>`) in display order. `""` uses the sorted
+#'   `norm_counts_` columns of `database.table`; see *Global variables*.
+#' @param heatmapSampleOrder Character vector of the heatmap columns for the
+#'   Venn `experiments` entry. `""` uses the `lg2_avg` columns of `df.data`.
+#' @param sample.names Character vector of display names. `""` (default)
+#'   derives them from `sample.order` (`norm_counts_` removed, `_` replaced by
+#'   spaces).
+#' @param count.sample.colors Colours used as sample colours when no variable
+#'   `sample.colors` exists; `""` gives `rainbow(length(sample.order))`.
+#' @param ptm.colum,count.table.headline,count.table.sidelabel,heamap.headline.text,primDataTable
+#'   Not used; the corresponding values are taken from `obj`.
+#' @param venn.slider.selector.strings Character vector of regular
+#'   expressions; every matching column of `df.data` gets a Venn slider with
+#'   its rounded minimum and maximum. At least one column must match.
+#' @param plot.selection.strings Character vector of regular expressions
+#'   selecting the scatterplot columns.
+#' @param webSiteDir Character. Directory of the website's experiment folders.
+#' @param upper_heatmap_limit,lower_heatmap_limit Numeric heatmap colour
+#'   limits. Defaults 3 and -3.
+#' @param project_id Character. Experiment folder name.
+#' @param pcaDbTable Character. Name of the PCA table; if not `NULL` a `'pca'`
+#'   entry is added. Default `NULL`.
+#' @param pointer Character. Heatmap pointer label. Default `"Gene Symbol:"`.
+#'
+#' @return `NULL`, invisibly. Called to write the file.
+#'
+#' @section Global variables:
+#'   The function reads variables that are not arguments, as defined by the
+#'   house analysis templates:
+#'   * `sample.colors`: the sample colours. Since December 2026,
+#'     `count.sample.colors` is used if no such variable exists; before, the
+#'     call stopped with `object 'sample.colors' not found`.
+#'   * `Obio`: the analysis object whose `dfDesign` (with columns
+#'     `dataseries`, `timepoint`, `sample.id`, `sample.group` and optionally
+#'     `dataseries_order`, `ts_color`) builds the time course, only if
+#'     `timepointName` is set.
+#'   * `database.table`: only if `sample.order = ""`.
+#'
+#' @section Side effects:
+#'   **Changes the working directory to `webSiteDir`** (with [setwd()]) and
+#'   does not change it back. Creates `<webSiteDir>/<project_id>` and
+#'   overwrites `settings.php` there.
+#'
+#' @note If `defaultYcolName` is `NULL`, the code assigns the second
+#'   scatterplot column to `defaultXcolName` (overriding it) and leaves
+#'   `default-y` empty. This long-standing behaviour is kept.
+#'
+#' @examples
+#' \dontrun{
+#' sample.colors <- rainbow(16)
+#' createSettingsFile(
+#'     obj = Obio,
+#'     df.data = dfWebsiteTable,
+#'     sample.order = paste0("norm_counts_", dfDesign$sample.id),
+#'     heatmapSampleOrder = "",
+#'     venn.slider.selector.strings = c("contrast_1_logFC", "contrast_1_padj"),
+#'     plot.selection.strings = c("_logFC", "_lg10p"),
+#'     webSiteDir = "/path/to/biologic/src/experiments",
+#'     project_id = "RN19010",
+#'     pcaDbTable = "RN19010_PCA"
+#' )
+#' }
+#' @seealso [datatable.to.website.ptm()]
+#' @family website functions
 #' @export
-
 createSettingsFile <- function(
   obj = "object",
   df.data = "database.table",
@@ -131,6 +214,12 @@ createSettingsFile <- function(
 
     if (count.sample.colors[1] == "" | is.na(count.sample.colors[1])) {
         count.sample.colors <- rainbow(length(sample.order))
+    }
+
+    ## Colours are taken from a variable named sample.colors (set by the house templates).
+    ## If no such variable exists, use count.sample.colors instead of failing.
+    if (!exists("sample.colors")) {
+        sample.colors <- count.sample.colors
     }
 
     if (sample.names[1] == "" | is.na(sample.names[1])) {

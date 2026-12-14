@@ -1,24 +1,90 @@
-###############################################################################
-## Kill connections                                                          ##
-
-
+#' Close all open MySQL connections of the current R session
+#'
+#' @description
+#' Internal helper of [upload.datatable.to.database()], called before every
+#' chunk upload so that stale connections do not exhaust the server's
+#' connection limit.
+#'
+#' @return Invisible `NULL` (the value of the final `for` loop).
+#' @details Connections are listed with `DBI::dbListConnections(RMySQL::MySQL())`
+#'   and closed one by one with [DBI::dbDisconnect()]. Only RMySQL connections
+#'   are affected.
+#' @section Side effects:
+#'   Prints the list of open connections. Closes *all* RMySQL connections of the
+#'   session, including connections opened by other code.
+#' @keywords internal
+#' @noRd
 killDbConnections <- function() {
     # library(RMySQL)
-    all_cons <- dbListConnections(RMySQL::MySQL())
+    all_cons <- DBI::dbListConnections(RMySQL::MySQL())
     print(all_cons)
     for (con in all_cons) {
         res <- DBI::dbDisconnect(con)
     }
     # print(paste(length(all_cons), " connections killed."))
 }
-##                                                                           ##
-###############################################################################
 
-
-###############################################################################
-# Function upload pca.table.to.db()                                           #
-###############################################################################
-
+#' Upload a PCA coordinate table to the bioLOGIC database
+#'
+#' @description
+#' Writes a table of sample PCA coordinates to a database table that the
+#' bioLOGIC website reads for its PCA plot. Group colour columns are added when
+#' missing, PCA columns are renamed to `PC<n>`, and the column types are set.
+#'
+#' @param df.pca data.frame with one row per sample. Expected columns:
+#'   `sample_id`, one or more `sample_group*` columns and the coordinates
+#'   `PC1`, `PC2`, ... (or `pca1`, `pca2`, ..., which are renamed to `PC<n>`).
+#' @param host Character. Database server. Default `"www.biologic-db.org"`.
+#' @param port Numeric. Server port. Default `3306`. For
+#'   `host = "clvd1-db-u-p-31"` a port of 3306 is replaced by 6008.
+#' @param prim.data.db Character. Target database; created if it does not
+#'   exist. Default `"vtl_data"`.
+#' @param password Character. Password of `db.user`. Default `""`. See the
+#'   section *Password lookup*.
+#' @param db.user Character. Database user name. Default `"boeings"`.
+#' @param PCAdbTableName Character. Name of the table to (re)create. Default
+#'   `"P79_VTL_ES_PCA"`.
+#'
+#' @return `NULL`, invisibly. Called for its side effects on the database.
+#'
+#' @details
+#' * If no column matches the regular expression `"sample.group_colors"`
+#'   (the dot matches any character, so `sample_group_colors` counts as well),
+#'   one colour column `<group column>_colors` is added for every column
+#'   matching `"sample_group"`, with colours from [scales::hue_pal()]. The
+#'   colours are joined with [merge()], which re-orders the rows by group.
+#' * Column names starting with `pca` are renamed to start with `PC`.
+#'   (A column prefix `PCA` is detected but not renamed.)
+#' * A column `row_names` (`1:nrow`) is added and the table is written with
+#'   [DBI::dbWriteTable()] after `DROP TABLE IF EXISTS`.
+#' * `row_names` becomes the unique primary key; `sample_id` and all columns
+#'   matching `"sample.group"` become `VARCHAR(100)` (latin1); all columns
+#'   starting with `PC` become `DECIMAL(6,3)`.
+#'
+#' @section Password lookup:
+#'   The connection that writes the table has always used a variable named
+#'   `db.pwd` found from the calling environment chain (usually the global
+#'   environment, where the house analysis templates define it); the other
+#'   connections use `password`. This is kept. Since December 2026 the
+#'   `password` argument is used for that connection when no `db.pwd` exists;
+#'   before, the call stopped with `object 'db.pwd' not found`.
+#'
+#' @section Side effects:
+#'   Creates `prim.data.db` if needed and replaces `PCAdbTableName`. The
+#'   database connections are not closed by the function.
+#'
+#' @examples
+#' \dontrun{
+#' upload.pca.table.to.db(
+#'     df.pca = dfPCA,
+#'     host = "clvd1-db-u-p-31", port = 6008,
+#'     prim.data.db = "vpl_data",
+#'     password = db.pwd, db.user = "babs",
+#'     PCAdbTableName = "RN19010_PCA"
+#' )
+#' }
+#' @seealso [upload.datatable.to.database()]
+#' @family database functions
 #' @export
 upload.pca.table.to.db <- function(
   df.pca,
@@ -72,9 +138,13 @@ upload.pca.table.to.db <- function(
 
     dbDB <- DBI::dbConnect(drv = RMySQL::MySQL(), user = db.user, password = password, host = host, port = port)
     DBI::dbGetQuery(dbDB, paste("CREATE DATABASE IF NOT EXISTS ", prim.data.db, sep = ""))
-    dbDB <- DBI::dbConnect(drv = RMySQL::MySQL(), user = db.user, password = db.pwd, dbname = prim.data.db, host = host, port = port)
+    ## This connection has always used a variable db.pwd found in the calling
+    ## environment chain (usually the global environment). It is kept; when no
+    ## db.pwd exists, the password argument is used instead of stopping with
+    ## "object 'db.pwd' not found".
+    dbDB <- DBI::dbConnect(drv = RMySQL::MySQL(), user = db.user, password = get0("db.pwd", ifnotfound = password), dbname = prim.data.db, host = host, port = port)
     DBI::dbGetQuery(dbDB, paste("DROP TABLE IF EXISTS ", PCAdbTableName, sep = ""))
-    dbWriteTable(dbDB, PCAdbTableName, df.pca, row.names = FALSE)
+    DBI::dbWriteTable(dbDB, PCAdbTableName, df.pca, row.names = FALSE)
 
     dbDB <- DBI::dbConnect(drv = RMySQL::MySQL(), user = db.user, password = password, host = host, port = port, dbname = prim.data.db)
     DBI::dbGetQuery(dbDB, paste("ALTER TABLE `", PCAdbTableName, "` ADD UNIQUE(`row_names`)", sep = ""))
@@ -108,17 +178,102 @@ upload.pca.table.to.db <- function(
     }
 }
 
-## End of function                                                           ##
-###############################################################################
-
-###############################################################################
-# (19) upload.datatable.to.database()
-###############################################################################
-
-## Indexing of gene name column
-# CREATE INDEX idx_mgi_symbol ON p268_rna_seq_table(mgi_symbol)
+#' Upload a data.frame to a MySQL table in chunks and set column types
+#'
+#' @description
+#' Uploads a results table (for example the main bioLOGIC website table) to a
+#' MySQL database in chunks of `increment` rows, then (for a new table) sets
+#' the primary key, the MySQL column types given by `db.col.parameter.list`
+#' and optional indices.
+#'
+#' @param host Character. Database server. Default `"www.biologic-db.org"`.
+#' @param port Numeric. Server port. Default `3306`. For
+#'   `host = "clvd1-db-u-p-31"` a port of 3306 is replaced by 6008.
+#' @param user Character. Database user name. Default `"db.user"`.
+#' @param password Character. Password of `user`. Default `"db.pwd"` (a
+#'   placeholder string, not a variable).
+#' @param prim.data.db Character. Target database; created if it does not
+#'   exist. Default `"project.database"`.
+#' @param dbTableName Character. Target table. Default `"rnaseqdbTableName"`.
+#' @param df.data data.frame to upload. Default `"df.data.to.upload"` (a
+#'   placeholder; a data.frame must be supplied).
+#' @param db.col.parameter.list Named list. Each name is a MySQL column
+#'   definition (e.g. `"DECIMAL(6,3) NULL DEFAULT NULL"`); each element is a
+#'   character vector of regular expressions. Every column of `df.data`
+#'   (including the added `row_names`) must match at least one pattern. The
+#'   default covers the usual bioLOGIC columns (gene identifiers, `logFC`,
+#'   `padj`, `norm_counts`, `raw_counts`, ...).
+#' @param increment Integer. Number of rows uploaded per chunk. Default 5000.
+#' @param new.table Logical. If `TRUE`, an existing table of the same name is
+#'   dropped first and, after the upload, the primary key and column types
+#'   are set. If `FALSE` (default), rows are appended to an existing table and
+#'   no types are changed.
+#' @param first.row.name.index Integer. First value of the `row_names` column
+#'   that is added to `df.data` (`first.row.name.index:(first.row.name.index +
+#'   nrow(df.data) - 1)`). Use it to continue numbering when appending.
+#'   Default 1.
+#' @param startOnlyWithConnectionCount1 Logical. If `TRUE`, wait (checking
+#'   every 30 s) until at most 2 connections of the MySQL user `boeingS` are
+#'   open before starting. Default `FALSE`.
+#' @param cols2Index Character vector of column names to index with
+#'   `CREATE INDEX idx_<column>`. Default `NULL` (no index).
+#'
+#' @return A character vector of SQL statements. For `new.table = TRUE`: the
+#'   `ADD UNIQUE(row_names)` statement followed by one `ALTER TABLE ... CHANGE`
+#'   statement per element of `db.col.parameter.list` (an element that matches
+#'   no column repeats the previous statement, or gives `""` if it is the
+#'   first). For `new.table = FALSE`: `""`.
+#'
+#' @details
+#' * Column names longer than 64 characters are clipped to 64 (MySQL limit)
+#'   and a message is printed.
+#' * If any column is not covered by `db.col.parameter.list`, the uncovered
+#'   columns are printed and the function stops before any table is changed.
+#' * Each chunk is uploaded with [DBI::dbWriteTable()]
+#'   (`append = TRUE, row.names = FALSE`) on a fresh connection, after
+#'   the internal `killDbConnections()` has closed all open RMySQL connections. A failed
+#'   chunk is retried with a growing pause (1, 2, 4, ... up to 30 s); after 10
+#'   failed attempts the function stops. (Before December 2026 a failing chunk
+#'   was retried forever.)
+#' * After each chunk `"<i * increment> rows uploaded to database..."` is
+#'   printed.
+#' * Errors in the `ALTER TABLE` statements are ignored; an error while
+#'   creating an index stops the function.
+#'
+#' @section Changes in December 2026 (crash fixes only):
+#' * The connections for the upload itself and the `DROP TABLE` now use
+#'   `port`. Before, they went to the client's default port (3306), so the
+#'   function stopped with a connection error on servers that listen on
+#'   another port (the Crick server uses 6008).
+#' * `startOnlyWithConnectionCount1 = TRUE` stopped with an "unused argument"
+#'   error before; the connection count is now read (no open connection of
+#'   the user counts as 0).
+#' * A first `db.col.parameter.list` element that matched no column stopped
+#'   the function after the upload; it now continues.
+#' * Calls that completed before give the same database table and the same
+#'   return value.
+#'
+#' @section Side effects:
+#'   Creates `prim.data.db` if needed; drops (`new.table = TRUE`) and writes
+#'   `dbTableName`. Closes all RMySQL connections of the R session before each
+#'   chunk. Prints progress messages.
+#'
+#' @examples
+#' \dontrun{
+#' upload.datatable.to.database(
+#'     host = "clvd1-db-u-p-31", port = 6008,
+#'     user = "babs", password = db.pwd,
+#'     prim.data.db = "vpl_data",
+#'     dbTableName = "RN19010_bulk_rna_seq_table",
+#'     df.data = dfWebsiteTable,
+#'     increment = 5000,
+#'     new.table = TRUE,
+#'     cols2Index = "mgi_symbol"
+#' )
+#' }
+#' @seealso [upload.pca.table.to.db()], [import.db.table.from.db()]
+#' @family database functions
 #' @export
-
 upload.datatable.to.database <- function(
   host = "www.biologic-db.org",
   port = 3306,
@@ -154,16 +309,21 @@ upload.datatable.to.database <- function(
 
     if (startOnlyWithConnectionCount1) {
         ## helper function ##
+        ## (The helper is called with port = port; before 2026-12 it had no port
+        ## argument, so startOnlyWithConnectionCount1 = TRUE always stopped with
+        ## an "unused argument" error.)
         getConnectonCount <- function(user = "user",
                                       password = "password",
                                       dbname = "prim.data.db",
-                                      host = "host") {
+                                      host = "host",
+                                      port = 3306) {
             dbDB <- DBI::dbConnect(
                 drv = RMySQL::MySQL(),
                 user = user,
                 password = password,
                 # dbname = prim.data.db,
-                host = host
+                host = host,
+                port = port
             )
 
             connectionCount <- as.numeric(
@@ -174,6 +334,12 @@ upload.datatable.to.database <- function(
             )
 
             DBI::dbDisconnect(dbDB)
+
+            ## No open connection of that user gives an empty result: count 0
+            ## (the while condition below stopped with "argument is of length zero")
+            if (length(connectionCount) == 0) {
+                connectionCount <- 0
+            }
 
             return(connectionCount)
         }
@@ -271,12 +437,15 @@ upload.datatable.to.database <- function(
 
 
     ## Connect to database for dbtable upload  ##
+    ## (port added 2026-12: without it the connection went to the client
+    ## default port 3306 and failed on servers listening elsewhere, e.g. 6008)
     dbDB <- DBI::dbConnect(
         drv = RMySQL::MySQL(),
         user = user,
         password = password,
         dbname = prim.data.db,
-        host = host
+        host = host,
+        port = port
     )
 
     ## Remove all tables with the same name from db ##
@@ -298,17 +467,26 @@ upload.datatable.to.database <- function(
         iter <- iter + 1
     }
 
+    ## The remaining rows are tracked as an index vector. The chunks are the same
+    ## as when the remaining rows were copied into a new data frame after every
+    ## chunk, without copying the whole table iter times.
+    rowIdx <- seq_len(nrow(df.data))
     for (i in 1:iter) {
-        if (nrow(df.data) > increment) {
+        if (length(rowIdx) > increment) {
             limit <- increment
         } else {
-            limit <- nrow(df.data)
+            limit <- length(rowIdx)
         }
-        df.temp <- df.data[1:limit, ]
-        df.data <- df.data[(increment + 1):nrow(df.data), ]
+        ## Take the next chunk
+        df.temp <- df.data[rowIdx[1:limit], ]
+        rowIdx <- rowIdx[(increment + 1):length(rowIdx)]
 
         uploaded <- FALSE
+        nTry <- 0
+        ## Retry this chunk on error (with back-off); stop after 10 failed attempts
+        ## instead of retrying a persistent error forever
         while (!uploaded) {
+            nTry <- nTry + 1
             tryCatch(
                 {
                     killDbConnections()
@@ -317,11 +495,12 @@ upload.datatable.to.database <- function(
                         user = user,
                         password = password,
                         dbname = prim.data.db,
-                        host = host
+                        host = host,
+                        port = port
                     )
 
                     ## Upload new dataframe to database ##
-                    res <- dbWriteTable(
+                    res <- DBI::dbWriteTable(
                         dbDB,
                         dbTableName,
                         df.temp,
@@ -335,6 +514,10 @@ upload.datatable.to.database <- function(
                 },
                 error = function(e) {
                     cat("Upload errror :", conditionMessage(e), "\n")
+                    if (nTry >= 10) {
+                        stop("Upload of ", dbTableName, " failed after 10 attempts: ", conditionMessage(e), call. = FALSE)
+                    }
+                    Sys.sleep(min(2^(nTry - 1), 30))
                 }
             )
         }
@@ -465,6 +648,12 @@ upload.datatable.to.database <- function(
                 )
             }
             # print(alteration.string)
+            ## If the first column class matches no column, alteration.string does
+            ## not exist yet and the call used to stop here (after the upload).
+            ## exists() searches the same environments as the lookup below.
+            if (!exists("alteration.string")) {
+                alteration.string <- ""
+            }
             mysql.cmd <- append(
                 mysql.cmd,
                 alteration.string

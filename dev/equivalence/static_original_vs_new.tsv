@@ -1,0 +1,12 @@
+object	status
+createSettingsFile	changed
+datatable.to.website.ptm	changed
+import.db.table.from.db	changed
+killDbConnections	changed
+make.hm	changed
+upload.datatable.to.database	changed
+upload.pca.table.to.db	changed
+.exports	identical
+.packageName	identical
+createAndFormatExcelOutputFiles	identical
+retrieve.gene.category.from.db	identical

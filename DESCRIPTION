@@ -1,16 +1,37 @@
 Package: bioLOGIC
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
+Title: Download and Upload bioLOGIC Project Data in MySQL Databases
+Version: 0.1.0
 Authors@R: 
-    person(given = "First",
-           family = "Last",
+    person(given = "Stefan",
+           family = "Boeing",
            role = c("aut", "cre"),
-           email = "first.last@example.com",
-           comment = c(ORCID = "YOUR-ORCID-ID"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+           email = "stefan.boeing@yahoo.com",
+           comment = c(ORCID = "0000-0003-0495-5659"))
+Description: Lightweight access package for the 'bioLOGIC' MySQL database of the
+    Crick BABS analysis projects. Readers of a project report use it to download
+    the project's design, results, count and PCA tables into R with the
+    read-only account issued for the project. It also contains the helpers that
+    prepare a results table for the 'bioLOGIC' website, upload result and PCA
+    tables, write the website settings file and write Excel result tables. The
+    package is standalone and does not depend on 'biologicSeqTools2'.
+URL: https://github.com/decusInLabore/bioLOGIC
+BugReports: https://github.com/decusInLabore/bioLOGIC/issues
+Imports:
+    DBI,
+    RMySQL
+Suggests:
+    openxlsx,
+    gplots,
+    RColorBrewer,
+    scales,
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0),
+    withr
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+RoxygenNote: 7.3.3

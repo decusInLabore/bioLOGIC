@@ -1,0 +1,4 @@
+R <- "/nemo/stp/babs/working/boeings/claude/claude-science-data/orgs/cd9b5985-fd21-4bab-854b-e32b10401e3b/workspaces/c703628f-798b-4bb4-b50b-bdbd3728ed99/bio_work/runs"
+for (t in c("main", "exact", "pca", "pca2")) { a <- readRDS(file.path(R, "old3/db", paste0("db__fwd_", t, ".rds"))); b <- readRDS(file.path(R, "new2/db", paste0("db__real_", t, ".rds")))
+  cat(t, "data:", identical(a$data, b$data), " ddl:", identical(gsub("bioopt_fwd_", "X", a$ddl), gsub("bioopt_real_", "X", b$ddl)), " idx:", identical(a$idx, b$idx), "\n") }
+for (id in c("upload_fwd_new","upload_fwd_append","upload_fwd_exact_increment")) { a <- readRDS(file.path(R,"old3/values",paste0(id,".rds")))$value; b <- readRDS(file.path(R,"new2/values",paste0(sub("fwd","real",id),".rds")))$value; cat(id, identical(gsub("bioopt_fwd_","X",a), gsub("bioopt_real_","X",b)), "\n") }

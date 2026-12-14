@@ -1,0 +1,61 @@
+id	kind	status	detail	time_s_A	time_s_B
+report_design	call	identical		0.05	0.1
+report_main	call	identical		0.73	0.88
+report_counts	call	identical		0.14	0.18
+report_pca	call	identical		0.01	0.01
+report_gene_example	call	identical		0	0
+import_ref_hallmarks	call	identical		0	0
+import_bad_table	call	identical		0	0
+import_dup_rows	call	DIFF	differs: error,stdout | A.err=reached elapsed time limit | B.err=error in evaluating the argument 'drv' in selecting a method	90.04	90.04
+cat_c5mf127_mgi_symbol_TRUE	call	identical		0.01	0.01
+cat_c5mf127_mgi_symbol_FALSE	call	identical		0	0.01
+cat_c5mf127_hgnc_symbol_TRUE	call	identical		0.01	0
+cat_c5mf127_hgnc_symbol_FALSE	call	identical		0.01	0.01
+cat_hallmark3_short_host	call	identical		0	0
+cat_missing	call	identical		0	0
+ptm_main_default	call	identical		103.16	116.91
+ptm_main_lg2_counts	call	identical		58.25	68.17
+ptm_main_none_hmgenes	call	identical		4.77	5.25
+ptm_main_logfc_cut	call	identical		57.48	63.36
+makehm_file	call	identical		0.51	0.39
+makehm_nofile	call	identical		0.41	0.39
+excel_default	call	identical		13.72	13.46
+excel_custom	call	identical		0.55	0.75
+settings_basic	call	identical		0.02	0.02
+settings_defaults_xy	call	identical		0.01	0
+settings_timecourse_err	call	identical		0	0
+settings_no_samplecolors	call	identical		0	0
+makehm_no_rcolorbrewer	call	identical		0.01	0.01
+upload_real_new	call	identical		0.01	0.01
+upload_real_append	call	identical		0	0
+upload_real_exact_increment	call	identical		0	0
+upload_real_connection_count	call	identical		0	0
+pca_real_colors	call	identical		1.71	1.86
+pca_real_pcanames	call	identical		0.74	0.67
+pca_real_no_dbpwd	call	identical		0	0
+upload_fwd_new	call	DIFF	differs: stdout | A.err= | B.err=	2.81	2.78
+upload_fwd_append	call	identical		0.08	0.1
+upload_fwd_exact_increment	call	identical		0.43	0.36
+upload_fwd_connection_count	call	identical		0	0
+pca_fwd_colors	call	identical		0.77	0.69
+pca_fwd_pcanames	call	identical		0.79	0.71
+pca_fwd_no_dbpwd	call	identical		0	0
+upload_first_class_unmatched	call	identical		0.08	0.08
+upload_undefined_cols	call	identical		0	0
+kill_connections	call	DIFF	differs: stdout | A.err= | B.err=	0	0
+RN19010opt2.result.table.txt	file	identical		NA	NA
+db__fwd_exact.rds	db	identical		NA	NA
+db__fwd_main.rds	db	identical		NA	NA
+db__fwd_pca.rds	db	identical		NA	NA
+db__fwd_pca2.rds	db	identical		NA	NA
+../web/RN19010opt_b/settings.php	file	identical		NA	NA
+../web/RN19010opt/settings.php	file	identical		NA	NA
+hm_test.colorkey.pdf	file	identical_content(pdf timestamps)		NA	NA
+hm_test.pdf	file	identical_content(pdf timestamps)		NA	NA
+RN19010opt.metacore.input.file.txt	file	identical		NA	NA
+RN19010opt.metacore.input.file.xlsx	file	identical_content(xlsx)		NA	NA
+RN19010opt.result.table.txt	file	identical		NA	NA
+RN19010opt.result.table.xlsx	file	identical_content(xlsx)		NA	NA
+db__real_pca.rds	db	identical		NA	NA
+db__real_pca2.rds	db	identical		NA	NA
+db__unmatched.rds	db	identical		NA	NA
